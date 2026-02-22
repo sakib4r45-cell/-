@@ -24,6 +24,7 @@ export default function App() {
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [expandedMosqueId, setExpandedMosqueId] = useState<string | null>(null);
   
   // Form states
   const [showAddForm, setShowAddForm] = useState(false);
@@ -342,6 +343,37 @@ export default function App() {
                       </div>
                       <p className="text-emerald-900 leading-relaxed">{mosque.menu}</p>
                     </div>
+                  </div>
+
+                  {/* Google Map Embed Toggle */}
+                  <div className="mb-6">
+                    <button 
+                      onClick={() => setExpandedMosqueId(expandedMosqueId === mosque.id ? null : mosque.id)}
+                      className="flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-emerald-600 transition-colors mb-2"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      {expandedMosqueId === mosque.id ? 'ম্যাপ লুকান' : 'ম্যাপে লোকেশন দেখুন'}
+                    </button>
+                    
+                    <AnimatePresence>
+                      {expandedMosqueId === mosque.id && (
+                        <motion.div 
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="rounded-2xl overflow-hidden border border-slate-200 h-48 md:h-64"
+                        >
+                          <iframe
+                            width="100%"
+                            height="100%"
+                            frameBorder="0"
+                            style={{ border: 0 }}
+                            src={`https://maps.google.com/maps?q=${encodeURIComponent(mosque.name + " " + mosque.address)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                            allowFullScreen
+                          ></iframe>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-50">
