@@ -10,8 +10,8 @@ dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Supabase Client Initialization
-const supabaseUrl = process.env.SUPABASE_URL || "https://rcitkopgajwmllgdsdpp.supabase.co";
-const supabaseKey = process.env.SUPABASE_KEY || "";
+const supabaseUrl = process.env.VITE_SUPABASE_URL || "https://rcitkopgajwmllgdsdpp.supabase.co";
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || "";
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function startServer() {
@@ -32,10 +32,10 @@ async function startServer() {
   });
 
   app.post("/api/mosques", async (req, res) => {
-    const { id, name, address, contributor, menu } = req.body;
+    const { id, name, address, contributor, menu, mapsUrl } = req.body;
     const { error } = await supabase
       .from("mosques")
-      .insert([{ id, name, address, contributor, menu }]);
+      .insert([{ id, name, address, contributor, menu, mapsUrl }]);
     
     if (error) return res.status(500).json({ error: error.message });
     res.status(201).json({ success: true });

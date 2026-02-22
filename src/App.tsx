@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mosque, Feedback } from './types';
+import { supabase } from './supabaseClient';
 
 export default function App() {
   const [mosques, setMosques] = useState<Mosque[]>([]);
@@ -31,6 +32,7 @@ export default function App() {
     address: '',
     contributor: '',
     menu: '',
+    mapsUrl: '',
   });
   
   const [feedbackName, setFeedbackName] = useState('');
@@ -55,6 +57,38 @@ export default function App() {
       }
     };
     fetchData();
+
+    // Real-time subscriptions
+    const mosqueChannel = supabase
+      .channel('mosque-changes')
+      .on('postgres_changes', 
+        { event: '*', schema: 'public', table: 'mosques' }, 
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setMosques(prev => [payload.new as Mosque, ...prev]);
+          } else if (payload.eventType === 'UPDATE') {
+            setMosques(prev => prev.map(m => m.id === payload.new.id ? payload.new as Mosque : m));
+          } else if (payload.eventType === 'DELETE') {
+            setMosques(prev => prev.filter(m => m.id === payload.old.id));
+          }
+        }
+      )
+      .subscribe();
+
+    const feedbackChannel = supabase
+      .channel('feedback-changes')
+      .on('postgres_changes', 
+        { event: 'INSERT', schema: 'public', table: 'feedbacks' }, 
+        (payload) => {
+          setFeedbacks(prev => [payload.new as Feedback, ...prev]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(mosqueChannel);
+      supabase.removeChannel(feedbackChannel);
+    };
   }, []);
 
   const filteredMosques = useMemo(() => {
@@ -97,7 +131,7 @@ export default function App() {
       address: newMosque.address || '',
       contributor: newMosque.contributor || 'অজ্ঞাত',
       menu: newMosque.menu || 'তথ্য নেই',
-      mapsUrl: 'https://www.google.com/maps',
+      mapsUrl: newMosque.mapsUrl || 'https://www.google.com/maps',
       verifiedCount: 0,
       incorrectCount: 0,
     };
@@ -110,7 +144,7 @@ export default function App() {
       });
       setMosques([mosque, ...mosques]);
       setShowAddForm(false);
-      setNewMosque({ name: '', address: '', contributor: '', menu: '' });
+      setNewMosque({ name: '', address: '', contributor: '', menu: '', mapsUrl: '' });
     } catch (error) {
       console.error("Error adding mosque:", error);
     }
@@ -231,7 +265,7 @@ export default function App() {
                       onChange={e => setNewMosque({...newMosque, address: e.target.value})}
                     />
                   </div>
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-semibold text-slate-700 mb-1">আপনার নাম</label>
                       <input 
@@ -239,6 +273,16 @@ export default function App() {
                         className="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-500 outline-none"
                         value={newMosque.contributor}
                         onChange={e => setNewMosque({...newMosque, contributor: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-1">গুগল ম্যাপ লিঙ্ক (ঐচ্ছিক)</label>
+                      <input 
+                        type="url" 
+                        placeholder="https://maps.google.com/..."
+                        className="w-full border border-slate-200 rounded-xl p-3 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        value={newMosque.mapsUrl}
+                        onChange={e => setNewMosque({...newMosque, mapsUrl: e.target.value})}
                       />
                     </div>
                   </div>
