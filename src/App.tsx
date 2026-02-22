@@ -485,7 +485,7 @@ export default function App() {
             </p>
           </div>
           <div className="mt-8 pt-8 border-t border-slate-800 text-slate-500 text-sm">
-            © ২০২৬ মিরগীডাঙ্গা কমিউনিটি। সর্বস্বত্ব সংরক্ষিত।
+            © ২০২৬ মো ফরহাদ । সর্বস্বত্ব সংরক্ষিত।
           </div>
         </div>
       </footer>
